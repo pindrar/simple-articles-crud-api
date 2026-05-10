@@ -1,0 +1,431 @@
+{
+  "info": {
+    "name": "Article Microservice API",
+    "description": "Postman collection for the Article Microservice (Go + MySQL). Base URL: http://localhost:8080",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "article_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Articles",
+      "item": [
+        {
+          "name": "Create Article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has status success\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response data contains id\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property(\"id\");",
+                  "    pm.collectionVariables.set(\"article_id\", json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My Article Title That Is Long Enough\",\n  \"content\": \"This is the article content body which must be at least two hundred characters long to pass the validation rules enforced by the server. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin ac nibh vel velit suscipit sagittis.\",\n  \"category\": \"Technology\",\n  \"status\": \"Draft\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/article/",
+              "host": ["{{base_url}}"],
+              "path": ["article", ""]
+            },
+            "description": "Create a new article. All fields are required with the following rules:\n- title: min 20 chars\n- content: min 200 chars\n- category: min 3 chars\n- status: one of Publish | Draft | Trash"
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"My Article Title That Is Long Enough\",\n  \"content\": \"This is the article content body which must be at least two hundred characters long to pass the validation rules enforced by the server. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin ac nibh vel velit suscipit sagittis.\",\n  \"category\": \"Technology\",\n  \"status\": \"Draft\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/article/",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", ""]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"My Article Title That Is Long Enough\",\n    \"content\": \"This is the article content body...\",\n    \"category\": \"Technology\",\n    \"status\": \"Draft\",\n    \"created_date\": \"2026-05-10T08:00:00Z\",\n    \"updated_date\": \"2026-05-10T08:00:00Z\"\n  }\n}"
+            },
+            {
+              "name": "400 - Validation Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Short\",\n  \"content\": \"Too short.\",\n  \"category\": \"T\",\n  \"status\": \"InvalidStatus\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/article/",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", ""]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"title: minimum length is 20 characters; content: minimum length is 200 characters; category: minimum length is 3 characters; status: must be one of Publish, Draft, Trash\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Articles (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains pagination metadata\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property(\"limit\");",
+                  "    pm.expect(json.data).to.have.property(\"offset\");",
+                  "    pm.expect(json.data).to.have.property(\"total\");",
+                  "    pm.expect(json.data).to.have.property(\"articles\");",
+                  "    pm.expect(json.data.articles).to.be.an(\"array\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/article/10/0",
+              "host": ["{{base_url}}"],
+              "path": ["article", "10", "0"]
+            },
+            "description": "Retrieve a paginated list of articles.\n- :limit — max records to return (1–100)\n- :offset — number of records to skip (≥ 0)\n\nExample: GET /article/10/0 returns the first 10 articles."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/10/0",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "10", "0"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"limit\": 10,\n    \"offset\": 0,\n    \"total\": 42,\n    \"articles\": [\n      {\n        \"id\": 1,\n        \"title\": \"My Article Title That Is Long Enough\",\n        \"content\": \"This is the article content body...\",\n        \"category\": \"Technology\",\n        \"status\": \"Publish\",\n        \"created_date\": \"2026-05-10T08:00:00Z\",\n        \"updated_date\": \"2026-05-10T08:00:00Z\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "200 - Empty List",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/10/9999",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "10", "9999"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"limit\": 10,\n    \"offset\": 9999,\n    \"total\": 42,\n    \"articles\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Article by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response data has expected fields\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.all.keys(\"id\", \"title\", \"content\", \"category\", \"status\", \"created_date\", \"updated_date\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/article/{{article_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["article", "{{article_id}}"]
+            },
+            "description": "Retrieve a single article by its numeric ID."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "1"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"My Article Title That Is Long Enough\",\n    \"content\": \"This is the article content body...\",\n    \"category\": \"Technology\",\n    \"status\": \"Publish\",\n    \"created_date\": \"2026-05-10T08:00:00Z\",\n    \"updated_date\": \"2026-05-10T08:00:00Z\"\n  }\n}"
+            },
+            {
+              "name": "404 - Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/9999",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "9999"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"article not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has status success\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"updated_date is refreshed\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property(\"updated_date\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Title That Is At Least 20 Characters Long\",\n  \"content\": \"Updated content that must still be at least two hundred characters long if provided. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin ac nibh vel velit suscipit sagittis nec et nibh.\",\n  \"category\": \"Science\",\n  \"status\": \"Publish\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/article/{{article_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["article", "{{article_id}}"]
+            },
+            "description": "Partially or fully update an article by its ID. Only provided fields will be updated. Validation rules still apply to any field that is provided."
+          },
+          "response": [
+            {
+              "name": "200 - Updated",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Publish\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/article/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "1"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Updated Title That Is At Least 20 Characters Long\",\n    \"content\": \"Updated content...\",\n    \"category\": \"Science\",\n    \"status\": \"Publish\",\n    \"created_date\": \"2026-05-10T08:00:00Z\",\n    \"updated_date\": \"2026-05-10T09:30:00Z\"\n  }\n}"
+            },
+            {
+              "name": "400 - Validation Error",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Published\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/article/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "1"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"status: must be one of Publish, Draft, Trash\"\n}"
+            },
+            {
+              "name": "404 - Not Found",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"Publish\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/article/9999",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "9999"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"article not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has success message\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.message).to.include(\"deleted\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/article/{{article_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["article", "{{article_id}}"]
+            },
+            "description": "Permanently delete an article by its ID. This is a hard delete — the record cannot be recovered."
+          },
+          "response": [
+            {
+              "name": "200 - Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "1"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"article deleted successfully\"\n}"
+            },
+            {
+              "name": "404 - Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/article/9999",
+                  "host": ["{{base_url}}"],
+                  "path": ["article", "9999"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"article not found\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
